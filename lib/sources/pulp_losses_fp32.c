@@ -88,6 +88,7 @@ void pulp_CrossEntropyLoss(void *loss_args)
 #endif
 }
 
+
 void pulp_CrossEntropyLoss_backward(void *loss_args)
 {
     struct loss_args *args = (struct loss_args *) loss_args;
@@ -106,7 +107,9 @@ void pulp_CrossEntropyLoss_backward(void *loss_args)
 
     float sum_exp = 0.0f;
     for (int i = 0; i < num_cls; ++i) {
-        sum_exp += expf(logits[i] - max_logit);
+        float ei   = expf(logits[i] - max_logit);
+        outDiff[i] = ei;  // temp storage
+        sum_exp    += ei;
     }
     float inv_sum_exp = 1.0f / sum_exp;
 
@@ -120,13 +123,10 @@ void pulp_CrossEntropyLoss_backward(void *loss_args)
     }
 
     for (int i = 0; i < num_cls; ++i) {
-        float zi   = logits[i];
+        float ei   = outDiff[i];
         float yi   = target[i];
-        float p_i  = expf(zi - max_logit) * inv_sum_exp;  // softmax_i
-        float grad = p_i * sum_y - yi;                    // = p_i - yi if sum_y == 1
-
-        outDiff[i] = grad;
-
+        float p_i  = ei * inv_sum_exp;
+        outDiff[i] = p_i * sum_y - yi;  // = p_i - yi if sum_y == 1
 #ifdef DEBUG
         printf("i=%d, logits=%+f, target=%+f, p_i=%+f, grad=%+f\n",
                i, zi, yi, p_i, grad);
@@ -210,7 +210,6 @@ void pulp_L1Loss_backward ( void * loss_args )
 
 
 
-
 void pulp_MSELoss ( void * loss_args ) 
 {
   struct loss_args * args = (struct loss_args *) loss_args;
@@ -272,8 +271,6 @@ void pulp_MSELoss_backward ( void * loss_args )
   }
 
 }
-
-
 
 
 
